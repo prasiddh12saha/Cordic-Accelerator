@@ -1,0 +1,126 @@
+#==============================================================================
+# OpenROAD P&R Script for CORDIC Accelerator
+# Target: Sky130 HD standard cell library
+# Usage: openroad -no_init -exit scripts/pr.tcl
+# See docs/PLACE_ROUTE_DRC.md for how pdk/sky130_fd_sc_hd_lef,
+# pdk/sky130_fd_sc_hd_techlef, and pdk/sky130_fd_sc_hd_lib are populated.
+#==============================================================================
+
+read_lef pdk/sky130_fd_sc_hd_techlef/sky130_fd_sc_hd__nom.tlef
+read_lef pdk/sky130_fd_sc_hd_lef/sky130_fd_sc_hd.lef
+read_liberty pdk/sky130_fd_sc_hd_lib/sky130_fd_sc_hd__tt_025C_1v80.lib
+
+read_verilog output/cordic_top_synth.v
+link_design cordic_top
+
+read_sdc constraints/cordic.sdc
+
+# -----------------------------------------------------------------------------
+# CLEAN UP PHANTOM CONSTANT NETS
+# OpenROAD's Verilog reader creates implicit "zero_"/"one_" nets for constant-
+# function Liberty pins (e.g. tie cells) as bookkeeping; even with all real
+# tie-cell pins explicitly connected in the netlist, these end up as
+# zero-pin, zero-purpose nets typed GROUND/POWER that TritonRoute refuses to
+# route (it expects GROUND/POWER-typed nets to have real PDN rail geometry).
+# They carry no actual connectivity, so deleting them is safe.
+# -----------------------------------------------------------------------------
+set db [ord::get_db]
+set block [[$db getChip] getBlock]
+foreach phantom_net_name {zero_ one_} {
+  set phantom_net [$block findNet $phantom_net_name]
+  if {$phantom_net ne "NULL"} {
+    odb::dbNet_destroy $phantom_net
+  }
+}
+
+# -----------------------------------------------------------------------------
+# FLOORPLAN
+# -----------------------------------------------------------------------------
+initialize_floorplan -utilization 40 -aspect_ratio 1.0 -core_space 2.0 -site unithd
+
+# Routing track definitions — not present in the tech LEF, values from
+# pdk/sky130_fd_sc_hd_lib's sibling tracks.info (offset/pitch, in microns).
+make_tracks li1  -x_offset 0.23 -x_pitch 0.46 -y_offset 0.17 -y_pitch 0.34
+make_tracks met1 -x_offset 0.17 -x_pitch 0.34 -y_offset 0.17 -y_pitch 0.34
+make_tracks met2 -x_offset 0.23 -x_pitch 0.46 -y_offset 0.23 -y_pitch 0.46
+make_tracks met3 -x_offset 0.34 -x_pitch 0.68 -y_offset 0.34 -y_pitch 0.68
+make_tracks met4 -x_offset 0.46 -x_pitch 0.92 -y_offset 0.46 -y_pitch 0.92
+make_tracks met5 -x_offset 1.70 -x_pitch 3.40 -y_offset 1.70 -y_pitch 3.40
+
+# -----------------------------------------------------------------------------
+# TAP / ENDCAP CELLS
+# Without periodic N-well taps, N-well regions across cell rows aren't tied
+# to VPWR at regular intervals, which fails Sky130 nwell width/spacing DRC
+# (nwell.1, nwell.2a) once real cell geometry is checked in Magic.
+# -----------------------------------------------------------------------------
+tapcell -tapcell_master sky130_fd_sc_hd__tapvpwrvgnd_1 -distance 15
+
+# -----------------------------------------------------------------------------
+# I/O PIN PLACEMENT
+# -----------------------------------------------------------------------------
+place_pins -hor_layers met3 -ver_layers met2
+
+# -----------------------------------------------------------------------------
+# GLOBAL PLACEMENT
+# -----------------------------------------------------------------------------
+global_placement -density 0.6
+
+# -----------------------------------------------------------------------------
+# DETAILED PLACEMENT
+# -----------------------------------------------------------------------------
+detailed_placement
+check_placement
+
+# -----------------------------------------------------------------------------
+# POWER DISTRIBUTION NETWORK
+# TritonRoute (detailed_route below) requires power/ground nets to have real
+# rail geometry and be classified as special nets; without this step it
+# errors on the standard cells' implicit VPWR/VGND connections.
+# -----------------------------------------------------------------------------
+add_global_connection -net VPWR -pin_pattern {^VPWR$} -power
+add_global_connection -net VGND -pin_pattern {^VGND$} -ground
+global_connect
+
+set_voltage_domain -name CORE -power VPWR -ground VGND
+define_pdn_grid -name main_grid -voltage_domains CORE
+add_pdn_stripe -grid main_grid -layer met1 -width 0.48 -followpins
+pdngen
+
+# -----------------------------------------------------------------------------
+# CLOCK TREE SYNTHESIS
+# -----------------------------------------------------------------------------
+clock_tree_synthesis -root_buf sky130_fd_sc_hd__clkbuf_4 -buf_list sky130_fd_sc_hd__clkbuf_4
+detailed_placement
+
+# -----------------------------------------------------------------------------
+# FILLER CELLS
+# Detailed placement legalizes cell positions but doesn't require rows to be
+# fully abutted — leftover gaps between cells break the continuous N-well
+# strip each row shares, which fails Sky130 nwell width/spacing DRC (nwell.1,
+# nwell.2a). Filling every gap restores a continuous row.
+# -----------------------------------------------------------------------------
+filler_placement {sky130_fd_sc_hd__fill_1 sky130_fd_sc_hd__fill_2 sky130_fd_sc_hd__fill_4 sky130_fd_sc_hd__fill_8}
+
+# -----------------------------------------------------------------------------
+# ROUTING
+# -----------------------------------------------------------------------------
+global_route
+detailed_route
+
+# -----------------------------------------------------------------------------
+# OUTPUTS
+# -----------------------------------------------------------------------------
+write_def output/cordic_top_routed.def
+write_verilog output/cordic_top_routed.v
+
+# -----------------------------------------------------------------------------
+# REPORTS
+# -----------------------------------------------------------------------------
+report_design_area
+report_worst_slack -max
+report_tns
+
+puts "=== OpenROAD P&R Complete ==="
+puts "Output files:"
+puts "  Routed DEF: output/cordic_top_routed.def"
+puts "  Routed netlist: output/cordic_top_routed.v"
