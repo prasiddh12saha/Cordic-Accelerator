@@ -6,6 +6,7 @@
 # Wave: 1 (continuous)
 #==============================================================================
 
+import os
 import sys
 import math
 import json
@@ -245,6 +246,7 @@ def generate_test_vectors(count=10000, output_file="test_vectors.json"):
          "expected": {"x_out": xo, "y_out": yo, "z_out": zo, "overflow": ovf}}
         for i, (x, y, z, sat, xo, yo, zo, ovf) in enumerate(_gen_vectors(count))
     ]
+    os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
     with open(output_file, 'w') as f:
         json.dump(vectors, f, indent=2)
     print(f"Generated {count} JSON test vectors to {output_file}")
@@ -257,7 +259,6 @@ def generate_test_mem(count=10000, output_file="test_vectors/regression.mem"):
         x_in y_in z_in cfg_saturate  exp_x exp_y exp_z exp_ovf
     First line is the vector count (so the TB can size its loop).
     """
-    import os
     vecs = _gen_vectors(count)
     os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
     with open(output_file, 'w') as f:

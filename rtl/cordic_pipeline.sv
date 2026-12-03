@@ -83,7 +83,7 @@ module cordic_pipeline #(
   logic signed [WIDTH-1:0] stage_z [0:ITERATIONS];
   logic         stage_valid    [0:ITERATIONS];
   logic         stage_overflow [0:ITERATIONS];
-  logic         stage_overflow_accum [0:ITERATIONS];
+  logic [ITERATIONS:0] stage_overflow_accum;
 
   // Input stage: K-prescaled x/y, raw z, valid gated with ready
   logic ready_out_int;
