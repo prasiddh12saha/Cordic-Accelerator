@@ -5,9 +5,9 @@
 //              Verifies pipeline timing, backpressure, reset recovery, and
 //              end-to-end arithmetic correctness for two known vectors.
 //
-//              Expected values computed by hand from golden model:
-//                V1: x=4096, y=0, z=3217 (45°) → x_out=2918, y_out=2876, z_out=16
-//                V2: x=4096, y=0, z=0    ( 0°) → x_out=4097, y_out=29,   z_out=23
+//              Expected values computed from golden_model.py CordicGoldenModel:
+//                V1: x=4096, y=0, z=3217 (45°) → x_out=2918, y_out=2876, z_out=29
+//                V2: x=4096, y=0, z=0    ( 0°) → x_out=4097, y_out=29,   z_out=-30
 // Owner: Verification Agent
 // Wave: 3
 //==============================================================================
@@ -17,12 +17,12 @@ module cordic_pipeline_tb;
 
   // Known vector 1: 45° rotation
   localparam cordic_data_t V1_X   = 16'sd4096, V1_Y = 16'sd0,    V1_Z = 16'sd3217;
-  localparam cordic_data_t V1_EX  = 16'sd2918, V1_EY = 16'sd2876, V1_EZ = 16'sd16;
+  localparam cordic_data_t V1_EX  = 16'sd2918, V1_EY = 16'sd2876, V1_EZ = 16'sd29;
   localparam logic         V1_EOVF = 1'b0;
 
   // Known vector 2: 0° rotation (z=0, convergence residual stays in x/y)
   localparam cordic_data_t V2_X   = 16'sd4096, V2_Y = 16'sd0,   V2_Z = 16'sd0;
-  localparam cordic_data_t V2_EX  = 16'sd4097, V2_EY = 16'sd29, V2_EZ = 16'sd23;
+  localparam cordic_data_t V2_EX  = 16'sd4097, V2_EY = 16'sd29, V2_EZ = -16'sd30;
   localparam logic         V2_EOVF = 1'b0;
 
   localparam int VALID_DEPTH = ITERATIONS + 2;  // 10
