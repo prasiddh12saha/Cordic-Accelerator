@@ -189,6 +189,11 @@ module cordic_stage_tb;
     cordic_data_t x_sh, y_sh, xm, ym, zb;
     logic         ox, oy, dummy_o;
     int i;
+    cordic_data_t chain_x [0:8];
+    cordic_data_t chain_y [0:8];
+    cordic_data_t chain_z [0:8];
+    logic         chain_valid [0:8];
+    logic         chain_ovf [0:8];
 
     // Input is K-prescaled by pipeline; for stage testbench we feed
     // pre-scaled inputs directly (matching golden_model behavior after K).
@@ -222,12 +227,6 @@ module cordic_stage_tb;
 
     // Now drive through 8 cascaded DUT instances
     // We'll use a chain of 8 stage instances
-    cordic_data_t chain_x [0:8];
-    cordic_data_t chain_y [0:8];
-    cordic_data_t chain_z [0:8];
-    logic         chain_valid [0:8];
-    logic         chain_ovf [0:8];
-
     chain_x[0] = xi;
     chain_y[0] = yi;
     chain_z[0] = zi;
