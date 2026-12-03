@@ -272,39 +272,39 @@ module cordic_stage_tb;
     @(negedge clk);
     x_in = 16'sd1000; y_in = 16'sd500; z_in = 16'sd3217;
     sat = 1'b1; valid_in = 1'b1;
-    compute_expected(x_in, y_in, z_in, sat, valid_in,
-                     exp_x, exp_y, exp_z, exp_ovf, exp_valid);
+    compute_expected_0(x_in, y_in, z_in, sat, valid_in,
+                       exp_x, exp_y, exp_z, exp_ovf, exp_valid);
     @(posedge clk); @(negedge clk);
-    chk_stage("T1:sigma=1_no_ovf");
+    chk_stage_0("T1:sigma=1_no_ovf");
 
     // ---- Test 2: negative z (sigma=0), no overflow ----
     // x=1000, y=500, z=-1 → x_new=1500, y_new=-500, z_new=3216, ovf=0
     @(negedge clk);
     x_in = 16'sd1000; y_in = 16'sd500; z_in = -16'sd1;
     sat = 1'b1; valid_in = 1'b1;
-    compute_expected(x_in, y_in, z_in, sat, valid_in,
-                     exp_x, exp_y, exp_z, exp_ovf, exp_valid);
+    compute_expected_0(x_in, y_in, z_in, sat, valid_in,
+                       exp_x, exp_y, exp_z, exp_ovf, exp_valid);
     @(posedge clk); @(negedge clk);
-    chk_stage("T2:sigma=0_no_ovf");
+    chk_stage_0("T2:sigma=0_no_ovf");
 
     // ---- Test 3: positive z, y-path saturates ----
     // x=30000, y=5000, z=100 → y_new=35000 → MAX_POS, ovf=1
     @(negedge clk);
     x_in = 16'sd30000; y_in = 16'sd5000; z_in = 16'sd100;
     sat = 1'b1; valid_in = 1'b1;
-    compute_expected(x_in, y_in, z_in, sat, valid_in,
-                     exp_x, exp_y, exp_z, exp_ovf, exp_valid);
+    compute_expected_0(x_in, y_in, z_in, sat, valid_in,
+                       exp_x, exp_y, exp_z, exp_ovf, exp_valid);
     @(posedge clk); @(negedge clk);
-    chk_stage("T3:y_saturates");
+    chk_stage_0("T3:y_saturates");
 
     // ---- Test 4: valid_in=0 propagates as valid_out=0 ----
     @(negedge clk);
     x_in = 16'sd100; y_in = 16'sd200; z_in = 16'sd50;
     sat = 1'b1; valid_in = 1'b0;
-    compute_expected(x_in, y_in, z_in, sat, valid_in,
-                     exp_x, exp_y, exp_z, exp_ovf, exp_valid);
+    compute_expected_0(x_in, y_in, z_in, sat, valid_in,
+                       exp_x, exp_y, exp_z, exp_ovf, exp_valid);
     @(posedge clk); @(negedge clk);
-    chk_stage("T4:valid_in=0");
+    chk_stage_0("T4:valid_in=0");
 
     // ---- Test 5: reset mid-stream clears outputs ----
     @(negedge clk);
